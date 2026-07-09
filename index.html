@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Fraction Playground</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1f2430;
+    --muted: #8a93a6;
+    --line: #e3e8f2;
+    --shade: #6c8cff;
+    --shade-soft: #eef1ff;
+    --accent: #ff8a5c;
+    --good: #34c98a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 20px 16px 140px;
+    max-width: 1100px;
+    margin: 0 auto;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  header { text-align: center; margin-bottom: 18px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); font-size: 14px; }
+
+  .stage-wrap {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .stage-wrap[data-layout="row"] { flex-direction: row; justify-content: center; }
+  .stage-wrap[data-layout="stack"] { flex-direction: column; align-items: center; }
+
+  .card {
+    width: 240px;
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 6px 20px rgba(31,36,48,0.05);
+  }
+
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row.between { justify-content: space-between; }
+
+  .seg {
+    display: inline-flex;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  .del {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 20px; cursor: pointer; width: 32px; height: 32px; border-radius: 50%;
+    line-height: 1;
+  }
+  .del:active { background: var(--bg); }
+
+  .stage {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 120px;
+    padding: 6px;
+  }
+  .stage svg { width: 100%; height: auto; max-width: 240px; overflow: visible; }
+  .piece { cursor: pointer; transition: fill 0.12s ease; }
+  .piece:active { opacity: 0.85; }
+
+  .controls { display: flex; flex-direction: column; gap: 10px; }
+  .ctrl-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ctrl-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); font-size: 20px; color: var(--ink); cursor: pointer; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stepper button:active { background: var(--bg); }
+  .stepper input {
+    width: 52px; height: 34px; text-align: center; font-size: 17px; font-weight: 700;
+    border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--card);
+  }
+
+  .frac {
+    text-align: center;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .frac .n, .frac .d { display: block; font-size: 26px; }
+  .frac .bar { display: block; height: 3px; background: var(--ink); width: 34px; margin: 3px auto; border-radius: 2px; }
+
+  .quick { display: flex; gap: 6px; }
+  .quick button {
+    flex: 1; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    font-size: 12px; font-weight: 600; padding: 7px; border-radius: 10px; cursor: pointer;
+  }
+  .quick button:active { background: var(--bg); }
+
+  .toolbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    padding: 12px 0; margin: 0 0 18px; flex-wrap: wrap;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+
+  /* compact / compare view */
+  .card.compact {
+    width: 240px; border: none; background: transparent; box-shadow: none;
+    padding: 2px; gap: 8px;
+  }
+  .stage-wrap.compact { gap: 10px; }
+  .card.compact .stage { min-height: 0; }
+  .compact-side { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .mini-row { display: flex; align-items: center; gap: 6px; }
+  .mini-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+  .mini-stepper { display: flex; align-items: center; gap: 6px; }
+  .mini-stepper button {
+    width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); font-size: 16px; line-height: 1; cursor: pointer; color: var(--ink);
+  }
+  .mini-stepper button:active { background: var(--bg); }
+  .mini-count { min-width: 18px; text-align: center; font-weight: 700; font-size: 14px; }
+  .mini-frac { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .mini-del { border: none; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; }
+  .mini-del:active { color: var(--ink); }
+
+  /* stack + compact = fraction wall: shapes physically touch, controls to the side */
+  .stage-wrap.compact[data-layout="stack"] { gap: 0; align-items: center; }
+  .stage-wrap.compact[data-layout="stack"] .card.compact {
+    flex-direction: row; align-items: center; gap: 18px; padding: 0;
+    width: 460px; max-width: 100%;
+  }
+  .stage-wrap.compact[data-layout="stack"] .stage {
+    width: 280px; flex: 0 0 auto; padding: 0;
+  }
+  .stage-wrap.compact[data-layout="stack"] .stage svg { max-width: 280px; display: block; }
+  .stage-wrap.compact[data-layout="stack"] .compact-side {
+    flex-direction: column; align-items: flex-start; gap: 8px; flex-wrap: nowrap;
+  }
+  .btn {
+    border: none; border-radius: 14px; padding: 12px 20px; font-size: 15px; font-weight: 700;
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--shade); color: #fff; box-shadow: 0 6px 16px rgba(108,140,255,0.35); }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn:active { transform: translateY(1px); }
+
+  .totalbar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+    padding: 14px 16px;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    flex-wrap: wrap;
+  }
+  .totalbar .label { font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .totalbar .val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .totalbar .val .mixed { color: var(--good); margin-left: 10px; }
+  .totalbar .toggle { font-size: 13px; }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; font-size: 15px; }
+
+</style>
+</head>
+<body>
+  <header>
+    <h1>Fraction Playground 🍕</h1>
+    <div class="sub">Tap pieces to shade • change the number of pieces • add shapes to combine</div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn primary" id="addBtn">+ Add shape</button>
+    <div class="seg" id="layoutSeg">
+      <button data-layout="row" class="on">↔ Row</button>
+      <button data-layout="stack">↕ Stack</button>
+    </div>
+    <div class="seg" id="viewSeg">
+      <button data-view="full" class="on">Full</button>
+      <button data-view="compact">Compact</button>
+    </div>
+    <button class="btn ghost" id="clearBtn">Clear all</button>
+  </div>
+
+  <div class="stage-wrap" id="grid" data-layout="row"></div>
+
+  <div class="totalbar" id="totalbar" style="display:none;">
+    <span class="label">Total</span>
+    <span class="val" id="totalVal">0</span>
+    <label class="toggle row"><input type="checkbox" id="addMode" /> &nbsp;show sum</label>
+  </div>
+
+<script>
+  const COLORS = ['#6c8cff', '#ff8a5c', '#34c98a', '#c86cff', '#ff6c9d', '#ffc23c'];
+  let shapes = [];
+  let nextId = 1;
+  let lastType = 'circle';
+  let lastPieces = 4;
+  let layout = 'row';
+  let compact = false;
+
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+
+  function addShape() {
+    shapes.push({ id: nextId++, type: lastType, pieces: lastPieces, shaded: new Set(), color: COLORS[(shapes.length) % COLORS.length] });
+    render();
+  }
+
+  function slicePath(cx, cy, r, a0, a1) {
+    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+    const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    const large = (a1 - a0) > Math.PI ? 1 : 0;
+    return `M${cx.toFixed(2)},${cy.toFixed(2)} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 ${large} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z`;
+  }
+
+  function shapeSVG(s) {
+    const fillFor = i => s.shaded.has(i) ? s.color : '#ffffff';
+    if (s.type === 'circle') {
+      const cx = 110, cy = 110, r = 100;
+      let inner = '';
+      if (s.pieces === 1) {
+        inner = `<circle class="piece" data-i="0" cx="${cx}" cy="${cy}" r="${r}" fill="${fillFor(0)}" stroke="#cdd5e6" stroke-width="2"/>`;
+      } else {
+        for (let i = 0; i < s.pieces; i++) {
+          const a0 = -Math.PI / 2 + i * 2 * Math.PI / s.pieces;
+          const a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / s.pieces;
+          inner += `<path class="piece" data-i="${i}" d="${slicePath(cx, cy, r, a0, a1)}" fill="${fillFor(i)}" stroke="#cdd5e6" stroke-width="2"/>`;
+        }
+      }
+      return `<svg viewBox="0 0 220 220">${inner}</svg>`;
+    } else {
+      // bar
+      const W = 300, H = 120;
+      const seg = W / s.pieces;
+      let inner = '';
+      for (let i = 0; i < s.pieces; i++) {
+        inner += `<rect class="piece" data-i="${i}" x="${(i * seg).toFixed(2)}" y="0" width="${seg.toFixed(2)}" height="${H}" fill="${fillFor(i)}" stroke="#cdd5e6" stroke-width="2"/>`;
+      }
+      return `<svg viewBox="-1 -1 ${W + 2} ${H + 2}">${inner}</svg>`;
+    }
+  }
+
+  function fracHTML(num, den) {
+    return `<div class="frac"><span class="n">${num}</span><span class="bar"></span><span class="d">${den}</span></div>`;
+  }
+
+  function render() {
+    const grid = document.getElementById('grid');
+    grid.dataset.layout = layout;
+    grid.classList.toggle('compact', compact);
+    if (shapes.length === 0) {
+      grid.innerHTML = `<div class="empty">No shapes yet — tap “+ Add shape” to start.</div>`;
+    } else if (compact) {
+      grid.innerHTML = shapes.map(s => {
+        const num = s.shaded.size;
+        return `
+        <div class="card compact" data-id="${s.id}">
+          <div class="stage">${shapeSVG(s)}</div>
+          <div class="compact-side">
+            <div class="mini-row">
+              <span class="mini-label">Pieces</span>
+              <div class="mini-stepper" data-role="pieces">
+                <button data-step="-1">−</button>
+                <span class="mini-count">${s.pieces}</span>
+                <button data-step="1">+</button>
+              </div>
+            </div>
+            <div class="mini-row">
+              <span class="mini-label">Shaded</span>
+              <div class="mini-stepper" data-role="shaded">
+                <button data-step="-1">−</button>
+                <span class="mini-count">${num}</span>
+                <button data-step="1">+</button>
+              </div>
+            </div>
+            <div class="mini-row">
+              <span class="mini-frac">${num}/${s.pieces}</span>
+              <button class="mini-del" data-role="del" title="Remove">✕</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    } else {
+      grid.innerHTML = shapes.map(s => {
+        const num = s.shaded.size;
+        return `
+        <div class="card" data-id="${s.id}">
+          <div class="row between">
+            <div class="seg" data-role="type">
+              <button data-type="circle" class="${s.type === 'circle' ? 'on' : ''}">● Circle</button>
+              <button data-type="bar" class="${s.type === 'bar' ? 'on' : ''}">▬ Bar</button>
+            </div>
+            <button class="del" data-role="del" title="Remove">✕</button>
+          </div>
+
+          <div class="stage">${shapeSVG(s)}</div>
+
+          <div class="controls">
+            <div class="ctrl-line">
+              <span class="ctrl-label">Pieces</span>
+              <div class="stepper" data-role="pieces">
+                <button data-step="-1">−</button>
+                <input type="number" min="1" max="24" value="${s.pieces}" data-role="piecesInput" />
+                <button data-step="1">+</button>
+              </div>
+            </div>
+            <div class="ctrl-line">
+              <span class="ctrl-label">Shaded</span>
+              <div class="stepper" data-role="shaded">
+                <button data-step="-1">−</button>
+                <input type="number" min="0" max="${s.pieces}" value="${num}" data-role="shadedInput" />
+                <button data-step="1">+</button>
+              </div>
+            </div>
+            <div class="quick">
+              <button data-role="whole">Make whole</button>
+              <button data-role="clear">Clear</button>
+            </div>
+            ${fracHTML(num, s.pieces)}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    updateTotal();
+  }
+
+  function setShadedCount(s, k) {
+    k = Math.max(0, Math.min(s.pieces, k));
+    s.shaded = new Set();
+    for (let i = 0; i < k; i++) s.shaded.add(i);
+  }
+
+  function updateTotal() {
+    const bar = document.getElementById('totalbar');
+    if (shapes.length === 0) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    // exact fraction sum
+    let n = 0, d = 1;
+    shapes.forEach(s => { n = n * s.pieces + s.shaded.size * d; d = d * s.pieces; });
+    const g = gcd(n, d); n /= g; d /= g;
+    let out;
+    if (n === 0) out = '0';
+    else if (d === 1) out = `${n}`;
+    else {
+      out = `<sup>${n}</sup>&frasl;<sub>${d}</sub>`;
+      if (n > d) {
+        const whole = Math.floor(n / d), rem = n % d;
+        out += rem === 0
+          ? `<span class="mixed">= ${whole}</span>`
+          : `<span class="mixed">= ${whole}<sup>${rem}</sup>&frasl;<sub>${d}</sub></span>`;
+      }
+    }
+    document.getElementById('totalVal').innerHTML = out;
+  }
+
+  function shapeById(id) { return shapes.find(s => s.id === +id); }
+
+  // ---- event delegation ----
+  document.getElementById('grid').addEventListener('click', e => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const s = shapeById(card.dataset.id);
+    if (!s) return;
+
+    const piece = e.target.closest('.piece');
+    if (piece) {
+      const i = +piece.dataset.i;
+      if (s.shaded.has(i)) s.shaded.delete(i); else s.shaded.add(i);
+      render();
+      return;
+    }
+    if (e.target.closest('[data-role="del"]')) { shapes = shapes.filter(x => x.id !== s.id); render(); return; }
+    if (e.target.closest('[data-role="whole"]')) { setShadedCount(s, s.pieces); render(); return; }
+    if (e.target.closest('[data-role="clear"]')) { s.shaded = new Set(); render(); return; }
+
+    const typeBtn = e.target.closest('[data-type]');
+    if (typeBtn) { s.type = typeBtn.dataset.type; lastType = s.type; render(); return; }
+
+    const stepBtn = e.target.closest('[data-step]');
+    if (stepBtn) {
+      const group = stepBtn.closest('[data-role="pieces"], [data-role="shaded"]').dataset.role;
+      const delta = +stepBtn.dataset.step;
+      if (group === 'pieces') {
+        const np = Math.max(1, Math.min(24, s.pieces + delta));
+        // keep shaded indices that still exist
+        s.shaded = new Set([...s.shaded].filter(i => i < np));
+        s.pieces = np; lastPieces = np;
+      } else {
+        setShadedCount(s, s.shaded.size + delta);
+      }
+      render();
+    }
+  });
+
+  document.getElementById('grid').addEventListener('change', e => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const s = shapeById(card.dataset.id);
+    if (!s) return;
+    if (e.target.dataset.role === 'piecesInput') {
+      const np = Math.max(1, Math.min(24, parseInt(e.target.value) || 1));
+      s.shaded = new Set([...s.shaded].filter(i => i < np));
+      s.pieces = np; lastPieces = np;
+      render();
+    }
+    if (e.target.dataset.role === 'shadedInput') {
+      setShadedCount(s, parseInt(e.target.value) || 0);
+      render();
+    }
+  });
+
+  document.getElementById('addBtn').addEventListener('click', addShape);
+  document.getElementById('clearBtn').addEventListener('click', () => { shapes = []; render(); });
+
+  document.getElementById('layoutSeg').addEventListener('click', e => {
+    const btn = e.target.closest('[data-layout]');
+    if (!btn) return;
+    layout = btn.dataset.layout;
+    document.querySelectorAll('#layoutSeg button').forEach(b => b.classList.toggle('on', b.dataset.layout === layout));
+    document.getElementById('grid').dataset.layout = layout;
+  });
+
+  document.getElementById('viewSeg').addEventListener('click', e => {
+    const btn = e.target.closest('[data-view]');
+    if (!btn) return;
+    compact = btn.dataset.view === 'compact';
+    document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', (b.dataset.view === 'compact') === compact));
+    render();
+  });
+
+  // start with two shapes ready to play
+  addShape();
+</script>
+</body>
+</html>
