@@ -1,0 +1,17 @@
+# Fraction Playground
+
+A hands-on visual model for comparing and manipulating fractions, built for the students I tutor and used in weekly sessions.
+
+## Why I built it
+
+Students who struggle with fractions usually can't picture what the numbers mean. Drawing fraction bars by hand during a lesson is slow, so I built a tool where students can build and shade fractions themselves and compare them side by side.
+
+## What it does
+
+- Circle and bar models where students change the numerator and denominator and watch the shading update
+- Several shapes side by side in a row or a stack, to compare fractions at a glance
+- An optional running sum, to see what fractions add up to
+
+## Built with
+
+A single HTML, CSS, and JavaScript page, deployed on Vercel. Built with Claude Code.
