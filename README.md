@@ -14,4 +14,4 @@ Students who struggle with fractions usually can't picture what the numbers mean
 
 ## Built with
 
-A single HTML, CSS, and JavaScript page, deployed on Vercel. Built with Claude Code.
+A single HTML file with plain CSS and JavaScript and no setup: download `index.html` and open it in any browser. Built with Claude Code.
